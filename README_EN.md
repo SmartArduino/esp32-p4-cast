@@ -9,6 +9,8 @@
 
 > **Status:** builds with ESP-IDF v5.5.3. The mirroring protocol, DLNA, H.264 decoding, the web page and the touch screen have automated tests on a PC. **It has not run on a board yet: picture, sound, Wi-Fi, AirPlay and real phones are untested, and the frame rates below are estimates.** Treat it as test firmware and please [report](../../issues) what you find.
 
+**Board site:** [flash this firmware from the browser (beta)](https://p4a.doit.am/en/flash/?app=cast) · [project page](https://p4a.doit.am/en/apps/cast/) · [wiring and tutorials](https://p4a.doit.am/en/docs/)
+
 ## How to cast
 
 The board has to be on the same network as the phone or computer. On first start, tap Choose network on the screen. 2.4 and 5 GHz both work, 5 GHz is better for video.
