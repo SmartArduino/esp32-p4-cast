@@ -6,3 +6,5 @@ sdkconfig.old
 __pycache__/
 *.log
 dist/
+build.ps1
+dependencies.lock
