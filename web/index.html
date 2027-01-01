@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P4 Cast</title>
+<style>
+  :root { --ink: #152033; --soft: #5a667d; --ground: #f3f5f9; --card: #fff; --line: #dbe1ec; --blue: #2f62e8; --red: #c93540; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #eef2fa; --soft: #a0aac0; --ground: #0a0e17; --card: #171e2e; --line: #2a3550; --blue: #4f7df9; --red: #e5575b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 28px; line-height: 1.3; margin: 0 0 4px; overflow-wrap: anywhere; }
+  h2 { font-size: 20px; margin: 0 0 8px; }
+  p { margin: 0 0 12px; color: var(--soft); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-top: 16px; }
+  button, .button { display: inline-block; font: inherit; font-weight: 600; min-height: 48px; padding: 10px 22px; border: 0; border-radius: 24px;
+    background: var(--blue); color: #fff; cursor: pointer; }
+  button.end { background: var(--red); }
+  button:focus-visible, .button:focus-within, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  label.check { display: flex; gap: 10px; align-items: center; margin-top: 16px; }
+  label.check input { width: 20px; height: 20px; flex: none; }
+  #state { min-height: 26px; margin: 16px 0 0; color: var(--ink); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="name">P4 Cast</h1>
+  <p data-en="Show something on this screen.">把内容放到这块屏幕上。</p>
+
+  <section>
+    <h2 data-en="This computer's screen">这台电脑的屏幕</h2>
+    <div id="can">
+      <p data-en="Pick a window, a tab or the whole screen. Sound stays on the computer.">可以选一个窗口、一个标签页或整个屏幕。声音留在电脑上。</p>
+      <button id="share" data-en="Share screen">共享屏幕</button>
+    </div>
+    <div id="secure" hidden>
+      <p data-en="Browsers only share a screen over HTTPS. The board made its own certificate, so the next page warns you first: choose Advanced, then Continue.">浏览器只允许在 HTTPS 页面上共享屏幕。证书是开发板自己生成的，所以下一页会先弹出警告：点“高级”，再点“继续前往”。</p>
+      <button id="go" data-en="Open the HTTPS page">打开 HTTPS 页面</button>
+    </div>
+    <p id="cannot" hidden data-en="This browser cannot share its screen. On an Android phone use the PureCast Sender app instead.">这个浏览器不能共享屏幕。安卓手机请用 PureCast Sender 这个 App。</p>
+  </section>
+
+  <section>
+    <h2 data-en="A photo">一张照片</h2>
+    <p data-en="It is made smaller here and sent straight to the board.">照片在这里缩小，直接发给开发板，不经过别的服务器。</p>
+    <label class="button"><span data-en="Choose a photo">选照片</span><input type="file" id="file" accept="image/*"></label>
+  </section>
+
+  <label class="check"><input type="checkbox" id="turn" checked><span data-en="Turn landscape pictures to fill the screen">横的画面转 90°，铺满屏幕</span></label>
+  <p id="state" role="status"></p>
+  <button id="stop" class="end" hidden data-en="Stop">停止</button>
+</main>
+
+<script>
+'use strict';
+const english = !navigator.language.startsWith('zh');
+if (english) {
+  document.documentElement.lang = 'en';
+  for (const e of document.querySelectorAll('[data-en]')) e.textContent = e.dataset.en;
+}
+const T = (zh, en) => english ? en : zh;
+const $ = (id) => document.getElementById(id);
+const say = (text) => { $('state').textContent = text; };
+const screen_ = { width: 480, height: 854 };
+let current = null;             // what is being shown: { id, stop() }
+
+// Size to send a picture of w x h in. Whole blocks of 16 decode fastest.
+function sized(w, h, turn, screen) {
+  const wide = turn && w > h;
+  const scale = Math.min(1, (wide ? screen.height : screen.width) / w, (wide ? screen.width : screen.height) / h);
+  const blocks = (n) => Math.max(16, Math.round(n * scale / 16) * 16);
+  return [blocks(w), blocks(h)];
+}
+
+// Sends pictures one after the other. While one is on its way the next one
+// is prepared already. next() gives a JPEG, undefined when nothing has
+// changed for a while, and null at the end.
+async function pump(next, base, id, options, tell) {
+  const post = async (path, body) => {
+    const r = await fetch(`${base}/${path}`, { method: 'POST', headers: { 'X-P4-Cast': '1' }, body });
+    if (r.status === 409) throw new Error('ended');
+    if (!r.ok) throw new Error(await r.text());
+  };
+  let sending = Promise.resolve(), failure = null, first = true, count = 0, since = performance.now();
+  while (!failure) {
+    const picture = await next();
+    await sending;
+    if (failure || picture === null) break;
+    const path = picture ? `picture?id=${id}${options}${first ? '&start=1' : ''}` : `alive?id=${id}`;
+    if (!picture && first) continue;
+    first = false;
+    sending = post(path, picture || '').catch((e) => { failure = e; });
+    if (picture) count++;
+    const now = performance.now();
+    if (now - since > 2000) {
+      tell({ rate: count * 1000 / (now - since) });
+      count = 0;
+      since = now;
+    }
+  }
+  await sending;
+  tell({ done: failure ? failure.message : '' });
+}
+
+// Runs in a worker, where timers and frames go on while the page is hidden.
+// Chrome hands it the frames themselves. Firefox and Safari do not: there it
+// asks the page for the current one again and again.
+function work() {
+  let latest = null, over = false, wake = () => {};
+  const arrived = (frame) => {
+    if (latest) latest.close();
+    latest = frame;
+    wake();
+  };
+  async function read(frames) {
+    const reader = frames.getReader();
+    try {
+      for (let r; !(r = await reader.read()).done;) arrived(r.value);
+    } catch { /* the capture has ended */ }
+    over = true;
+    wake();
+  }
+  onmessage = ({ data }) => {
+    if (data.frame) return arrived(data.frame);
+    const { frames, base, id, options, turn, screen } = data;
+    if (frames) read(frames);
+    const canvas = new OffscreenCanvas(16, 16), paint = canvas.getContext('2d', { alpha: false });
+    let asked = 0;
+    pump(async () => {
+      if (!frames) {
+        await new Promise((resolve) => setTimeout(resolve, asked + 33 - performance.now()));
+        asked = performance.now();
+        postMessage({ ask: true });
+      }
+      if (!latest && !over) await new Promise((resolve) => { wake = resolve; setTimeout(resolve, 1500); });
+      if (!latest) return over ? null : undefined;
+      const frame = latest;
+      latest = null;
+      const [w, h] = sized(frame.displayWidth || frame.width, frame.displayHeight || frame.height, turn, screen);
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      paint.drawImage(frame, 0, 0, w, h);
+      frame.close();
+      return canvas.convertToBlob({ type: 'image/jpeg', quality: 0.75 });
+    }, base, id, options, (m) => postMessage(m));
+  };
+}
+
+const code = `${sized}\n${pump}\n(${work})();`;
+const number = () => 1 + Math.floor(Math.random() * 0x7ffffffe);
+
+function stop(tellBoard) {
+  if (!current) return;
+  const { id, end } = current;
+  current = null;
+  end();
+  $('stop').hidden = true;
+  if (tellBoard) fetch(`stop?id=${id}`, { method: 'POST', headers: { 'X-P4-Cast': '1' }, keepalive: true }).catch(() => {});
+}
+
+function explain(reason) {
+  if (reason === 'ended') return T('已经结束，或者换成别的设备在投了。', 'It was ended, or another device is casting now.');
+  return reason ? T(`中断了：${reason}`, `Stopped: ${reason}`) : T('已停止。', 'Stopped.');
+}
+
+async function share() {
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+  } catch (e) {
+    say(e.name === 'NotAllowedError' ? T('没有选择要共享的内容。', 'Nothing was chosen.') : String(e.message || e));
+    return;
+  }
+  stop(false);
+  const track = stream.getVideoTracks()[0], id = number(), turn = $('turn').checked;
+  const options = turn ? '&turn=1' : '', base = location.origin;
+  const worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+  const video = document.createElement('video');
+  const mine = { id, end() { track.stop(); worker.terminate(); video.srcObject = null; } };
+  current = mine;
+  $('stop').hidden = false;
+  say(T('正在连接…', 'Connecting…'));
+  const tell = (m) => {
+    if (current !== mine) return;
+    if (m.rate !== undefined) say(T(`正在共享，每秒 ${m.rate.toFixed(0)} 张`, `Sharing, ${m.rate.toFixed(0)} pictures per second`));
+    if (m.done !== undefined) { stop(false); say(explain(m.done)); }
+  };
+  track.onended = () => { if (current === mine) { stop(true); say(explain('')); } };
+  worker.onerror = (e) => tell({ done: e.message });
+
+  const job = { base, id, options, turn, screen: screen_ };
+  if (window.MediaStreamTrackProcessor) {
+    worker.onmessage = ({ data }) => tell(data);
+    const frames = new MediaStreamTrackProcessor({ track }).readable;
+    worker.postMessage({ ...job, frames }, [frames]);
+    return;
+  }
+  worker.onmessage = async ({ data }) => {
+    if (!data.ask) return tell(data);
+    const frame = await createImageBitmap(video).catch(() => null);
+    if (frame) worker.postMessage({ frame }, [frame]);
+  };
+  video.muted = video.playsInline = true;
+  video.srcObject = stream;
+  await video.play().catch(() => {});
+  worker.postMessage(job);
+}
+
+async function photo(file) {
+  const image = new Image();
+  image.src = URL.createObjectURL(file);
+  try {
+    await image.decode();
+  } catch {
+    say(T('这张照片打不开。', 'This photo cannot be opened.'));
+    return;
+  } finally {
+    URL.revokeObjectURL(image.src);
+  }
+  const turn = $('turn').checked, [w, h] = sized(image.naturalWidth, image.naturalHeight, turn, screen_);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  canvas.getContext('2d', { alpha: false }).drawImage(image, 0, 0, w, h);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+  stop(false);
+  const id = number();
+  say(T('正在发送…', 'Sending…'));
+  try {
+    const r = await fetch(`picture?id=${id}&start=1&photo=1${turn ? '&turn=1' : ''}`, { method: 'POST', headers: { 'X-P4-Cast': '1' }, body: blob });
+    if (!r.ok) throw new Error(await r.text());
+    current = { id, end() {} };
+    $('stop').hidden = false;
+    say(T('照片已经显示在屏幕上。', 'The photo is on the screen.'));
+  } catch (e) {
+    say(T(`没有发送成功：${e.message}`, `Not sent: ${e.message}`));
+  }
+}
+
+const able = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+const phone = /Android|iPhone|iPad|Mobile/.test(navigator.userAgent);
+$('can').hidden = !able;
+$('secure').hidden = able || phone || window.isSecureContext;
+$('cannot').hidden = able || !$('secure').hidden;
+$('share').onclick = share;
+$('go').onclick = () => { location.href = `https://${location.hostname}/`; };
+$('file').onchange = () => { const f = $('file').files[0]; $('file').value = ''; if (f) photo(f); };
+$('stop').onclick = () => { stop(true); say(explain('')); };
+addEventListener('pagehide', () => { if (current && !$('stop').hidden) stop(true); });
+
+fetch('info').then((r) => r.json()).then((info) => {
+  $('name').textContent = document.title = info.name;
+  screen_.width = info.width;
+  screen_.height = info.height;
+  if (!info.screen && !$('secure').hidden) { $('secure').hidden = true; $('cannot').hidden = false; }
+}).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+// Espressif's esp_audio_codec has a build of the same library inside. Names
+// that both define get a prefix here, so that the two are never mixed.
+#pragma once
+#define ALACDecoder            cast_ALACDecoder
+#define BitBufferAdvance       cast_BitBufferAdvance
+#define BitBufferByteAlign     cast_BitBufferByteAlign
+#define BitBufferGetPosition   cast_BitBufferGetPosition
+#define BitBufferInit          cast_BitBufferInit
+#define BitBufferPeek          cast_BitBufferPeek
+#define BitBufferPeekOne       cast_BitBufferPeekOne
+#define BitBufferRead          cast_BitBufferRead
+#define BitBufferReadOne       cast_BitBufferReadOne
+#define BitBufferReadSmall     cast_BitBufferReadSmall
+#define BitBufferReset         cast_BitBufferReset
+#define BitBufferRewind        cast_BitBufferRewind
+#define BitBufferUnpackBERSize cast_BitBufferUnpackBERSize
+#define BitBufferWrite         cast_BitBufferWrite
+#define Swap16                 cast_Swap16
+#define Swap16BtoN             cast_Swap16BtoN
+#define Swap16NtoB             cast_Swap16NtoB
+#define Swap24                 cast_Swap24
+#define Swap32                 cast_Swap32
+#define Swap32BtoN             cast_Swap32BtoN
+#define Swap32NtoB             cast_Swap32NtoB
+#define Swap64BtoN             cast_Swap64BtoN
+#define Swap64NtoB             cast_Swap64NtoB
+#define SwapFloat32BtoN        cast_SwapFloat32BtoN
+#define SwapFloat32NtoB        cast_SwapFloat32NtoB
+#define SwapFloat64BtoN        cast_SwapFloat64BtoN
+#define SwapFloat64NtoB        cast_SwapFloat64NtoB
+#define copyPredictorTo20      cast_copyPredictorTo20
+#define copyPredictorTo24      cast_copyPredictorTo24
+#define copyPredictorTo24Shift cast_copyPredictorTo24Shift
+#define copyPredictorTo32      cast_copyPredictorTo32
+#define copyPredictorTo32Shift cast_copyPredictorTo32Shift
+#define dyn_decomp             cast_dyn_decomp
+#define set_ag_params          cast_set_ag_params
+#define set_standard_ag_params cast_set_standard_ag_params
+#define unmix16                cast_unmix16
+#define unmix20                cast_unmix20
+#define unmix24                cast_unmix24
+#define unmix32                cast_unmix32
+#define unpc_block             cast_unpc_block

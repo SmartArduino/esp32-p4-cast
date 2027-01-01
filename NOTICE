@@ -1,0 +1,58 @@
+esp32-p4-cast
+Copyright 2027 SmartArduino
+
+Licensed under the Apache License, Version 2.0 (see LICENSE), except:
+
+- components/openh264
+  Decoder part of OpenH264 2.7.0, https://github.com/cisco/openh264. BSD-2-Clause,
+  Copyright (c) 2013 Cisco Systems. With thread fixes by tyan0
+  (https://github.com/tyan0/openh264, BSD-2-Clause). components/openh264/README.md
+  lists what was changed. H.264 is covered by patents in some countries.
+  Cisco's patent licence only covers binaries distributed by Cisco, not this
+  source and not firmware built from it. Whoever ships products with H.264
+  decoding has to check this for themselves.
+
+- components/raop
+  AirPlay 1 (RAOP) receiver by Philippe G. (philippe44), written for
+  squeezelite-esp32. MIT. Taken from
+  https://github.com/aviralverma-8877/p4-speaker at commit
+  5141bdf3e215fc91341f706bc73a38d50c0e25c6 (MIT), which adapted it to
+  ESP-IDF 5 and the ESP32-P4. Changed here: the name of the mDNS component,
+  and log_util.h, which was written anew. raop.c contains the RSA key that
+  open AirPlay 1 receivers have shared since 2011. It is not issued by Apple
+  to this project, and this receiver is not certified by Apple.
+
+- components/alac
+  Apple Lossless decoder, https://github.com/macosforge/alac. Apache-2.0,
+  Copyright (c) 2011 Apple Inc. The C wrapper follows philippe44's (MIT).
+  Taken from the same p4-speaker commit. own_names.h was added.
+
+- third_party/ESPP4-A (git submodule)
+  Board files for the ESPP4-A dev board. Apache-2.0, with exceptions listed
+  in third_party/ESPP4-A/NOTICE. This project builds the board definition,
+  the generated board code, components/gc4023 and components/p4_wireless
+  (a prebuilt Wi-Fi and Bluetooth driver library) from it.
+
+- main/font_cn_20.c, main/font_cn_28.c
+  Glyph subsets of Source Han Sans SC. SIL Open Font License 1.1
+  (main/font_cn.LICENSE.txt).
+
+- test/fixtures/*.h264
+  Moving test patterns generated with FFmpeg and x264. No recorded material.
+
+The wire format of the phone mirroring (main/mirror_proto.c, main/mirror_server.c,
+tools/mcst.py) follows the description that PureCast publishes in
+https://github.com/bjzhou/PureCast/blob/master/docs/lan-mirror-protocol.md. The code
+here was written from that description. No code, text or artwork of PureCast is
+included. PureCast and its Sender app are licensed under CC BY-NC-SA 4.0 by their
+author and are not part of this project.
+
+Components fetched by the ESP-IDF component manager at build time keep their
+own licenses: LVGL (MIT), and from Espressif esp_audio_codec, esp_new_jpeg,
+esp_codec_dev and esp_board_manager (Espressif's MIT variants, for use on
+Espressif chips), esp_h264, esp_lvgl_port and mdns (Apache-2.0). Versions are pinned in main/idf_component.yml.
+
+AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc. Android is a
+trademark of Google LLC. DLNA is a trademark of the Digital Living Network
+Alliance. This project is not affiliated with or endorsed by their owners, nor
+by the author of PureCast.
