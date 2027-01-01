@@ -134,6 +134,7 @@ PureCast Sender is the author's Android app under CC BY-NC-SA 4.0. Ask the autho
 - [esp32-p4-live-voice](https://github.com/SmartArduino/esp32-p4-live-voice): live conversations with OpenAI's voice models
 - [xiaozhi-esp32-p4-a](https://github.com/SmartArduino/xiaozhi-esp32-p4-a): XiaoZhi AI voice assistant
 - [esp32-p4-mijia-panel](https://github.com/SmartArduino/esp32-p4-mijia-panel): Mi Home wall panel
+- [esp32-p4-matter-panel](https://github.com/SmartArduino/esp32-p4-matter-panel): Matter controller with a touch screen: scan a device's QR code with the camera, then control lights, blinds, climate, locks and sensors over the local network
 - [esp32-p4-home-hub](https://github.com/SmartArduino/esp32-p4-home-hub): small smart home hub
 - [esp32-p4-ha-panel](https://github.com/SmartArduino/esp32-p4-ha-panel): Home Assistant panel with camera streaming
 - [esp32-p4-airscope](https://github.com/SmartArduino/esp32-p4-airscope): dual-band Wi-Fi analyzer and BLE scanner
